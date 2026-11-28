@@ -493,11 +493,11 @@ class HHApplicantTool:
             f"{base_section}.{section}",
         )
 
-        if "base_url" not in c:
-            where = f"[{base_section}.{section}]"
-            if section != default_section:
-                where += f" или [{base_section}.{default_section}]"
-            raise ValueError(f"Значение 'base_url' не задано в {where}")
+        # if "base_url" not in c:
+        #     where = f"[{base_section}.{section}]"
+        #     if section != default_section:
+        #         where += f" или [{base_section}.{default_section}]"
+        #     raise ValueError(f"Значение 'base_url' не задано в {where}")
 
         if self.openai_delay:
             c.setdefault("delay", self.openai_delay)
