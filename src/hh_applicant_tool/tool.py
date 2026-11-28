@@ -452,7 +452,7 @@ class HHApplicantTool:
 
     def ai_chat_for(
         self,
-        section: str | None = None,
+        section: str,
         **defaults: Any,
     ) -> ai.OpenAIChat | None:
         """Создаёт AI-чат с настройками секции openai.<section>.
@@ -469,8 +469,12 @@ class HHApplicantTool:
             logger.debug(f"ai {section!r} is disabled in config")
             return
 
-        base_url = settings.pop("base_url")
-        system_prompt = settings.pop("system_prompt")
+        if not (base_url := settings.pop("base_url", 0)):
+            raise ValueError(f"В секции {section} конфига нет настройки base_url")
+
+        if not (system_prompt := settings.pop("system_prompt", 0)):
+            raise ValueError(f"В секции {section} конфига нет настройки system_prompt")
+
         client = self._get_ai_client(base_url)
         return client.create_chat(system_prompt, **settings)
 
