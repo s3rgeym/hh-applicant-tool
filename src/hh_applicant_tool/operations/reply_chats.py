@@ -500,9 +500,7 @@ class ProcessingChat:
     ) -> bool:
         return datetime.now(
             tz=self.last_message_at.tzinfo
-        ) - self.last_message_at > timedelta(
-            minutes=minutes, hours=hours, days=days
-        )
+        ) - self.last_message_at > timedelta(minutes=minutes, hours=hours, days=days)
 
     @property
     def last_is_bot(self) -> bool:
@@ -573,20 +571,6 @@ class Operation(BaseOperation):
 
     # ---------------------------------------------------------------- run
     @property
-    def ai_reply_chat_enabled(self) -> bool:
-        return (
-            self.ai_enabled
-            and self.tool.config.get_value("openai.reply_chat.enabled", True)
-        )
-    
-    @property
-    def ai_reply_chat_options_enabled(self) -> bool:
-        return (
-            self.ai_enabled
-            and self.tool.config.get_value("openai.reply_chat_options.enabled", True)
-        )
-    
-    @property
     def ai_enabled(self) -> bool:
         return self.tool.ai_enabled
 
@@ -598,21 +582,18 @@ class Operation(BaseOperation):
         self.loop = args.loop
 
         self.user_prompt: str = (
-            tool.general_config.get("reply_chat_user_prompt")
-            or DEFAULT_USER_PROMPT
+            tool.general_config.get("reply_chat_user_prompt") or DEFAULT_USER_PROMPT
         )
         self.options_prompt: str = (
             tool.general_config.get("reply_chat_options_prompt")
             or DEFAULT_OPTIONS_PROMPT
         )
         self.bump_prompt: str = (
-            tool.general_config.get("reply_chat_bump_prompt")
-            or DEFAULT_BUMP_PROMPT
+            tool.general_config.get("reply_chat_bump_prompt") or DEFAULT_BUMP_PROMPT
         )
 
         self.farewell_message: str = (
-            tool.general_config.get("reply_chat_farewell_message")
-            or FAREWELL_MESSAGE
+            tool.general_config.get("reply_chat_farewell_message") or FAREWELL_MESSAGE
         )
 
         self.reply_chat_ai = (
@@ -621,7 +602,7 @@ class Operation(BaseOperation):
                 system_prompt=DEFAULT_SYSTEM_PROMPT,
                 temperature=0.5,
             )
-            if self.ai_reply_chat_enabled
+            if self.ai_enabled
             else None
         )
 
@@ -631,7 +612,7 @@ class Operation(BaseOperation):
                 system_prompt=DEFAULT_OPTIONS_SYSTEM_PROMPT,
                 temperature=0.0,
             )
-            if self.ai_reply_chat_options_enabled
+            if self.ai_enabled
             else None
         )
 
@@ -673,9 +654,7 @@ class Operation(BaseOperation):
 
         Он же уходит в Referer всех XHR-запросов.
         """
-        response = self.tool.session.get(
-            f"{self.chat_url}/?platform=xhh&dest=iframe"
-        )
+        response = self.tool.session.get(f"{self.chat_url}/?platform=xhh&dest=iframe")
         response.raise_for_status()
         return response.url
 
@@ -859,9 +838,7 @@ class Operation(BaseOperation):
                 ) or "Работодатель"
             ts = ""
             if message.get("creationTime"):
-                ts = _parse_dt(message["creationTime"]).strftime(
-                    "%d.%m.%Y %H:%M:%S"
-                )
+                ts = _parse_dt(message["creationTime"]).strftime("%d.%m.%Y %H:%M:%S")
             return f"[ {ts} ] {author}:\n{message.get('text') or ''}"
 
         if tail is not None and len(messages) > tail + 1:
@@ -1000,18 +977,14 @@ class Operation(BaseOperation):
                 topics = resources.get("negotiation_topics") or {}
                 topic = topics.get(topic_refs[0]) if topic_refs else None
 
-                current_participant_id = str(
-                    item.get("currentParticipantId") or ""
-                )
+                current_participant_id = str(item.get("currentParticipantId") or "")
 
                 chat = ProcessingChat(
                     chat_id=int(item["id"]),
                     resume_id=resume_id,
                     current_participant_id=current_participant_id,
                     vacancy=vacancy,
-                    applicant_state=(topic or {}).get(
-                        "currentApplicantState", ""
-                    ),
+                    applicant_state=(topic or {}).get("currentApplicantState", ""),
                     last_message=last_message,
                     last_is_mine=str(last_message.get("participantId") or "")
                     == current_participant_id,
@@ -1038,8 +1011,8 @@ class Operation(BaseOperation):
         if not hasattr(self, "_resume_placeholders"):
             self._resume_placeholders = {}
         if resume_id not in self._resume_placeholders:
-            self._resume_placeholders[resume_id] = (
-                self.tool.get_resume_placeholders(resume_id)
+            self._resume_placeholders[resume_id] = self.tool.get_resume_placeholders(
+                resume_id
             )
         return self._resume_placeholders[resume_id]
 
@@ -1060,14 +1033,10 @@ class Operation(BaseOperation):
             ),
             "employer_name": company.get("name") or "",
             "reply_to_message": (last.get("text") or "").strip(),
-            "reply_options": "\n".join(
-                f"- {o}" for o in self.get_reply_options(last)
-            ),
+            "reply_options": "\n".join(f"- {o}" for o in self.get_reply_options(last)),
             "contact_name": (last.get("participantDisplay") or {}).get("name")
             or "Работодатель",
-            "contact_is_bot": bool(
-                (last.get("participantDisplay") or {}).get("isBot")
-            ),
+            "contact_is_bot": bool((last.get("participantDisplay") or {}).get("isBot")),
             **self.get_cached_resume_placeholders(chat.resume_id),
         }
 
@@ -1127,9 +1096,7 @@ class Operation(BaseOperation):
                 return
 
             if self.dry_run:
-                logger.debug(
-                    "dry-run: ответ в чат #%s: %s", chat.chat_id, send_message
-                )
+                logger.debug("dry-run: ответ в чат #%s: %s", chat.chat_id, send_message)
                 return
         finally:
             # Симулируем поведение на сайте:
@@ -1137,9 +1104,7 @@ class Operation(BaseOperation):
             # 2) пометили чужое сообщение прочитанным
             self.notify_chat_opened(chat.chat_id)
             if not chat.viewed_by_me:
-                logger.debug(
-                    f"Помечаем сообщение #{chat.last_message_id} прочитанным"
-                )
+                logger.debug(f"Помечаем сообщение #{chat.last_message_id} прочитанным")
                 self.mark_chat_read(chat.chat_id, chat.last_message_id)
 
         logger.debug("Отвечаем в чат: %d", chat.chat_id)
@@ -1166,9 +1131,7 @@ class Operation(BaseOperation):
             template = self.options_prompt
             ai_client = self.reply_chat_options_ai
         else:
-            template = (
-                self.bump_prompt if chat.last_is_mine else self.user_prompt
-            )
+            template = self.bump_prompt if chat.last_is_mine else self.user_prompt
             ai_client = self.reply_chat_ai
 
             messages = self.get_open_chat_messages(chat.chat_id)
@@ -1274,9 +1237,7 @@ class Operation(BaseOperation):
             hhtm_from="negotiation_list",
         )
         return [
-            i["text"]
-            for i in quick_replies["quick_replies"]
-            if i["type"] == "send"
+            i["text"] for i in quick_replies["quick_replies"] if i["type"] == "send"
         ]
 
     def start_chat_typing(self, chat_id: int) -> None:

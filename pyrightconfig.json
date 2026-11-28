@@ -1,0 +1,9 @@
+{
+  "include": [
+    "src"
+  ],
+  "pythonVersion": "3.12",
+  "typeCheckingMode": "off",
+  "reportMissingImports": true,
+  "reportMissingTypeStubs": false
+}

@@ -1,0 +1,22 @@
+# Это рекомендованная настройка, но чисо интересное... да
+line-length = 88
+target-version = "py312"
+
+[lint]
+# E - pycodestyle
+# F - Pyflakes
+# B - flake8-bugbear
+select = ["E", "F", "B"]
+
+ignore = [
+  "E501",  # Игнорим длину строк (или полагаемся на автоформаттер)
+  "E731",  # Разрешаем лямбды
+  "B008",  # Разрешаем вызов функций в дефолтных аргументах
+]
+
+[lint.per-file-ignores]
+"__init__.py" = ["F401"]
+
+[format]
+quote-style = "double"
+indent-style = "space"

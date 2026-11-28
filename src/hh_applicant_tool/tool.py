@@ -79,9 +79,7 @@ from .utils.term import print_kitty_image, print_sixel_image, setup_terminal
 from .utils.user_agent import generate_android_useragent
 
 _ACCEPT_IMAGE_HEADERS = types.MappingProxyType(
-    {
-        "Accept": "image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5"
-    }
+    {"Accept": "image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5"}
 )
 
 _CAPTCHA_HEADERS = types.MappingProxyType(
@@ -316,9 +314,7 @@ class HHApplicantTool:
 
     @property
     def hh_base_url(self) -> str:
-        return (
-            self.base_url or self.general_config.get("base_url") or HH_BASE_URL
-        )
+        return self.base_url or self.general_config.get("base_url") or HH_BASE_URL
 
     @property
     def general_config(self) -> dict[str, Any]:
@@ -345,9 +341,7 @@ class HHApplicantTool:
             {
                 "User-Agent": user_agent
                 or self.user_agent
-                or self.general_config.get(
-                    "user_agent", DEFAULT_DESKTOP_USERAGENT
-                ),
+                or self.general_config.get("user_agent", DEFAULT_DESKTOP_USERAGENT),
                 "Accept": ACCEPT_HEADER,
                 "Accept-Language": ACCEPT_LANGUAGE_HEADER,
             }
@@ -432,9 +426,7 @@ class HHApplicantTool:
             or ANDROID_CLIENT_SECRET,
             user_agent=client_config.pop("user_agent", 0)
             or generate_android_useragent(),
-            captcha_handler=self.handle_captcha
-            if self.captcha_handling
-            else None,
+            captcha_handler=self.handle_captcha if self.captcha_handling else None,
             max_captcha_attempts=MAX_CAPTCHA_ATTEMPTS,
             on_token_change=self._save_token,
             **client_config,
@@ -461,7 +453,6 @@ class HHApplicantTool:
     def ai_chat_for(
         self,
         section: str | None = None,
-        feature_enabled: bool = True,
         **defaults: Any,
     ) -> ai.OpenAIChat | None:
         """Создаёт AI-чат с настройками секции openai.<section>.
@@ -470,10 +461,14 @@ class HHApplicantTool:
         передаётся только base_url, остальные настройки передаются чату.
         Значения из конфига перекрывают defaults.
         """
-        if not self.ai_enabled or not feature_enabled:
-            return None
+        if not self.ai_enabled:
+            return
 
         settings = {**defaults, **self.get_openai_config(section)}
+        if not settings.pop("enabled", 1):
+            logger.debug(f"ai {section!r} is disabled in config")
+            return
+
         base_url = settings.pop("base_url")
         system_prompt = settings.pop("system_prompt")
         client = self._get_ai_client(base_url)
@@ -561,9 +556,7 @@ class HHApplicantTool:
     ) -> HHLuxInitialState:
         """Возвращает декодированное содержимое <template id="HH-Lux-InitialState"></template>"""
         if response.status_code in [401, 403]:
-            raise Error(
-                "Аккаунт заблокирован либо требуется повторная авторизация."
-            )
+            raise Error("Аккаунт заблокирован либо требуется повторная авторизация.")
         if response.status_code != 200:
             raise Error(
                 f"Неожиданный код ответа: {response.status_code} {response.url}"
@@ -607,14 +600,11 @@ class HHApplicantTool:
     @staticmethod
     def _get_cookie_fingerprint(cookies) -> frozenset:
         return frozenset(
-            (c.domain, c.path, c.name, c.value, c.expires, c.secure)
-            for c in cookies
+            (c.domain, c.path, c.name, c.value, c.expires, c.secure) for c in cookies
         )
 
     def _get_hh_cookies(self, cookies) -> list:
-        return [
-            c for c in cookies if not c.domain or HH_DOMAIN_RE.search(c.domain)
-        ]
+        return [c for c in cookies if not c.domain or HH_DOMAIN_RE.search(c.domain)]
 
     def save_cookies(self) -> None:
         """Сохраняет cookies сессии hh в файл."""
@@ -639,9 +629,7 @@ class HHApplicantTool:
     @property
     def is_logged_in(self) -> bool:
         """Проверяет авторизован ли пользователь через сайт."""
-        return (
-            self.session.get(f"{self.hh_base_url}/settings").status_code == 200
-        )
+        return self.session.get(f"{self.hh_base_url}/settings").status_code == 200
 
     @property
     def xsrf_token(self) -> str | None:
@@ -921,9 +909,7 @@ class HHApplicantTool:
             timeout=(10, 30),
         )
 
-        logger.debug(
-            "XMLHttpRequest: %s %s %d", r.request.method, r.url, r.status_code
-        )
+        logger.debug("XMLHttpRequest: %s %s %d", r.request.method, r.url, r.status_code)
         return self._parse_xhr_response(r)
 
     def xhr_request(
@@ -996,9 +982,7 @@ class HHApplicantTool:
             yield
         finally:
             elapsed = time.monotonic() - start
-            delay = random.uniform(
-                CAPTCHA_SOLVE_MIN_DELAY, CAPTCHA_SOLVE_MAX_DELAY
-            )
+            delay = random.uniform(CAPTCHA_SOLVE_MIN_DELAY, CAPTCHA_SOLVE_MAX_DELAY)
             remaining = delay - elapsed
             if remaining > 0:
                 logger.debug("Wait before retry after captcha: %.2f", remaining)
@@ -1035,9 +1019,7 @@ class HHApplicantTool:
         )
         captcha_key = res["key"]
 
-        image_url = urljoin(
-            target_url, "/captcha/picture?key=" + quote(captcha_key)
-        )
+        image_url = urljoin(target_url, "/captcha/picture?key=" + quote(captcha_key))
         logger.debug("Пробуем загрузить капчу: %s", image_url)
 
         # Это не XHR: браузер грузит картинку из тега IMG с другим Accept
@@ -1180,9 +1162,6 @@ class HHApplicantTool:
 
     @cached_property
     def captcha_ai(self) -> ai.OpenAIChat | None:
-        if not self.config.get_value("openai.captcha.enabled", True):
-            return None
-
         return self.ai_chat_for(
             "openai.captcha",
             system_prompt=(
@@ -1219,9 +1198,7 @@ class HHApplicantTool:
     def get_resume_placeholders(self, resume_id: str) -> ResumePlaceholders:
         """Данные резюме для подстановки в шаблон промпта AI-фильтра."""
 
-        resume: api.datatypes.Resume = self.api_client.get(
-            f"/resumes/{resume_id}"
-        )
+        resume: api.datatypes.Resume = self.api_client.get(f"/resumes/{resume_id}")
 
         # logger.debug("resume: %r", resume)
 
@@ -1248,9 +1225,7 @@ class HHApplicantTool:
         salary = resume.get("salary") or {}
         amount = salary.get("amount") or 0
         currency = (
-            (salary.get("currency") or "")
-            .replace("RUR", "руб.")
-            .replace("USD", "$")
+            (salary.get("currency") or "").replace("RUR", "руб.").replace("USD", "$")
         )
         rv["resume_salary"] = f"{amount} {currency}".strip()
         education = resume.get("education") or {}
@@ -1311,9 +1286,7 @@ class HHApplicantTool:
         if verbosity is not None:
             self.verbosity = verbosity
         # Создаем путь до директории с логами
-        verbosity_level = max(
-            logging.DEBUG, logging.WARNING - self.verbosity * 10
-        )
+        verbosity_level = max(logging.DEBUG, logging.WARNING - self.verbosity * 10)
         configure_logger(verbosity_level, self.log_file)
         setup_terminal()
 
