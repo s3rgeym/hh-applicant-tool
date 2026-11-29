@@ -286,7 +286,7 @@ $ hh-applicant-tool apply-vacancies --search "Python Backend" --excluded-filter 
 # указанными в нем. Этого хватает чтобы исключить курьеров и преподавателей онлайн-школ.
 # На хх просто есть услуга продвижения вакансий, и когда сайту их показать некому, он начинает их вставлять
 # в результаты поиска, типа а вдруг заинтересует...
-$ hh-applicant-tool apply-vacancies --search "Python Backend" --filter-ai
+$ hh-applicant-tool apply-vacancies --search "Python Backend" --ai-filter
 
 # Будет еще на почту спамить письмами с просьбой рассмотреть резюме.
 # Нужно только задать данные от SMTP в toml-конфиге.

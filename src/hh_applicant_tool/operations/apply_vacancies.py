@@ -295,6 +295,7 @@ class Operation(BaseOperation):
         )
         parser.add_argument(
             "--ai-filter",
+            "--filter-ai",
             help="Использовать дополнительную фильтрацию вакансий через AI (вакансии непрошедшие фильтр попадают в черный список)",
             action=argparse.BooleanOptionalAction,
         )
@@ -305,6 +306,8 @@ class Operation(BaseOperation):
         )
         parser.add_argument(
             "--ai-solver",
+            "--ai-solve",
+            "--solve-ai",
             help="Использовать AI для решения тестов при откликах",
             action=argparse.BooleanOptionalAction,
         )
@@ -317,6 +320,7 @@ class Operation(BaseOperation):
         )
         parser.add_argument(
             "--send-email",
+            "--email",
             help="Отправлять письмо на email компании или рекрутера с просьбой рассмотреть резюме",
             action=argparse.BooleanOptionalAction,
         )
@@ -393,12 +397,8 @@ class Operation(BaseOperation):
             help="Формат работы",
             choices=["REMOTE", "HYBRID", "ON_SITE", "FIELD_WORK"],
         )
-        api_search_filters.add_argument(
-            "--employment", nargs="+", help="Тип занятости"
-        )
-        api_search_filters.add_argument(
-            "--area", nargs="+", help="Регион (area id)"
-        )
+        api_search_filters.add_argument("--employment", nargs="+", help="Тип занятости")
+        api_search_filters.add_argument("--area", nargs="+", help="Регион (area id)")
         api_search_filters.add_argument(
             "--metro", nargs="+", help="Станции метро (metro id)"
         )
@@ -493,9 +493,7 @@ class Operation(BaseOperation):
         self.excluded_pat = None
         if args.excluded_filter:
             try:
-                self.excluded_pat = re.compile(
-                    args.excluded_filter, re.IGNORECASE
-                )
+                self.excluded_pat = re.compile(args.excluded_filter, re.IGNORECASE)
             except re.error as ex:
                 raise OperationError(
                     f"Некорректное регулярное выражение в --excluded-filter: {ex}"
@@ -512,16 +510,12 @@ class Operation(BaseOperation):
         self.cover_letter_prompt = config.get(
             "cover_letter_prompt", DEFAULT_COVER_LETTER_PROMPT
         )
-        self.ai_filter_prompt = config.get(
-            "ai_filter_prompt", DEFAULT_AI_FILTER_PROMPT
-        )
+        self.ai_filter_prompt = config.get("ai_filter_prompt", DEFAULT_AI_FILTER_PROMPT)
         self.test_choice_prompt = config.get(
             "test_choice_prompt", DEFAULT_TEST_CHOICE_PROMPT
         )
-        self.test_text_prompt = config.get(
-            "test_text_prompt", DEFAULT_TEST_TEXT_PROMPT
-        )
-        
+        self.test_text_prompt = config.get("test_text_prompt", DEFAULT_TEST_TEXT_PROMPT)
+
         self.ai_filter = (
             args.ai_filter
             if args.ai_filter is not None
@@ -545,7 +539,7 @@ class Operation(BaseOperation):
         # из конфига имеют приоритет над дефолтами
         self.cover_letter_ai = self.vacancy_filter_ai = self.test_ai = None
         if tool.ai_enabled:
-            if self.ai_letter:    
+            if self.ai_letter:
                 self.cover_letter_ai = tool.ai_chat_for(
                     "openai.cover_letter",
                     system_prompt=DEFAULT_COVER_LETTER_SYSTEM_PROMPT,
@@ -567,9 +561,7 @@ class Operation(BaseOperation):
         self.apply_mail_subject = config.get(
             "apply_mail_subject", DEFAULT_APPLY_MAIL_SUBJECT
         )
-        self.apply_mail_body = config.get(
-            "apply_mail_body", DEFAULT_APPLY_MAIL_BODY
-        )
+        self.apply_mail_body = config.get("apply_mail_body", DEFAULT_APPLY_MAIL_BODY)
 
         self._apply_vacancies()
 
@@ -583,20 +575,14 @@ class Operation(BaseOperation):
 
         return True
 
-    def _is_vacancy_suitable(
-        self, vacancy: dict, placeholders: dict[str, str]
-    ) -> bool:
+    def _is_vacancy_suitable(self, vacancy: dict, placeholders: dict[str, str]) -> bool:
         if not self.vacancy_filter_ai:
             return True
 
-        full_vacancy: Vacancy = self.api_client.get(
-            f"/vacancies/{vacancy['id']}"
-        )
+        full_vacancy: Vacancy = self.api_client.get(f"/vacancies/{vacancy['id']}")
 
         key_skills = ", ".join(
-            s["name"]
-            for s in (full_vacancy.get("key_skills") or [])
-            if s.get("name")
+            s["name"] for s in (full_vacancy.get("key_skills") or []) if s.get("name")
         )
 
         prompt = render_template(
@@ -692,9 +678,7 @@ class Operation(BaseOperation):
                 ValueError,
                 requests.RequestException,
             ) as ex:
-                logger.error(
-                    "Пропускаю вакансию %s: %s", vacancy["alternate_url"], ex
-                )
+                logger.error("Пропускаю вакансию %s: %s", vacancy["alternate_url"], ex)
 
         logger.info(
             "Закончили рассылку откликов для резюме: %s (%s). Отправлено: %d",
@@ -756,9 +740,7 @@ class Operation(BaseOperation):
 
         # По факту контакты можно получить только здесь?!
         if vacancy.get("contacts"):
-            logger.debug(
-                f"Найдены контакты в вакансии: {vacancy['alternate_url']}"
-            )
+            logger.debug(f"Найдены контакты в вакансии: {vacancy['alternate_url']}")
 
         if not state.do_apply or self._should_skip_vacancy(vacancy):
             return
@@ -768,9 +750,7 @@ class Operation(BaseOperation):
         self._load_employer(employer, seen_employers, state)
         letter = self._build_cover_letter(vacancy, message_placeholders)
 
-        logger.debug(
-            "Пробуем откликнуться на вакансию: %s", vacancy["alternate_url"]
-        )
+        logger.debug("Пробуем откликнуться на вакансию: %s", vacancy["alternate_url"])
 
         if self.dry_run:
             logger.info(
@@ -781,9 +761,7 @@ class Operation(BaseOperation):
         # Если отклик не отправлен, функции ниже бросают исключение, и до
         # отправки письма дело не доходит
         if vacancy.get("has_test"):
-            self._apply_with_test(
-                vacancy, resume, letter, message_placeholders, state
-            )
+            self._apply_with_test(vacancy, resume, letter, message_placeholders, state)
         else:
             self._send_negotiation(vacancy, resume, letter, state)
 
@@ -828,9 +806,7 @@ class Operation(BaseOperation):
         if not self.dry_run:
             self.api_client.put(f"/vacancies/blacklisted/{vacancy['id']}")
 
-    def _is_vacancy_rejected(
-        self, vacancy: dict, message_placeholders: dict
-    ) -> bool:
+    def _is_vacancy_rejected(self, vacancy: dict, message_placeholders: dict) -> bool:
         """Обычные фильтры + AI фильтр. True — вакансия отброшена."""
         url = vacancy["alternate_url"]
 
@@ -899,12 +875,8 @@ class Operation(BaseOperation):
         if site_info:
             logger.debug("site info: %r", site_info)
 
-    def _build_cover_letter(
-        self, vacancy: dict, message_placeholders: dict
-    ) -> str:
-        if not (
-            self.force_cover_letter or vacancy.get("response_letter_required")
-        ):
+    def _build_cover_letter(self, vacancy: dict, message_placeholders: dict) -> str:
+        if not (self.force_cover_letter or vacancy.get("response_letter_required")):
             return ""
 
         if self.cover_letter_ai:
@@ -954,9 +926,7 @@ class Operation(BaseOperation):
 
         Возвращает управление только если отклик отправлен.
         """
-        result = self._send_vacancy_test(
-            solved_tests, referer_url=vacancy_response_url
-        )
+        result = self._send_vacancy_test(solved_tests, referer_url=vacancy_response_url)
 
         if str(result.get("success")).lower() == "true":
             state.applied_count += 1
@@ -1085,9 +1055,7 @@ class Operation(BaseOperation):
             raise ValueError(f"Данные тестов не найдены на {response_url}.")
 
         if not (test_data := tests_data.get(str(vacancy_id))):
-            raise ValueError(
-                f"Пустые данные теста вакансии vacancy_id={vacancy_id}"
-            )
+            raise ValueError(f"Пустые данные теста вакансии vacancy_id={vacancy_id}")
 
         logger.debug(f"{test_data = }")
 
@@ -1206,14 +1174,10 @@ class Operation(BaseOperation):
 
             title = val(re.search(r"<title>(.*?)</title>", r.text, re.I | re.S))
             description = val(
-                re.search(
-                    r'<meta name="description" content="(.*?)"', r.text, re.I
-                )
+                re.search(r'<meta name="description" content="(.*?)"', r.text, re.I)
             )
             generator = val(
-                re.search(
-                    r'<meta name="generator" content="(.*?)"', r.text, re.I
-                )
+                re.search(r'<meta name="generator" content="(.*?)"', r.text, re.I)
             )
 
             # Поиск email
