@@ -7,6 +7,21 @@ requires-python = ">=3.12,<4.0"
 authors = [
   { name = "Sergey M" },
 ]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: End Users/Desktop",
+  "License :: Other/Proprietary License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Internet :: WWW/HTTP",
+  "Topic :: Office/Business",
+  "Topic :: Utilities",
+]
 dependencies = [
   "brotli>=1.2.0,<2.0.0",
   "cryptography>=50.0.2,<51.0.0",
