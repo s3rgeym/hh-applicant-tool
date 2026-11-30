@@ -1330,12 +1330,12 @@ class HHApplicantTool:
         except OperationError as ex:
             logger.error(ex)
         except Exception as ex:
-            logger.exception(ex)
+            logger.critical(ex)
         finally:
             try:
                 self.save_cookies()
             except Exception as ex:
-                logger.error(f"Не удалось сохранить cookies: {ex}")
+                logger.critical(f"Не удалось сохранить cookies: {ex}")
 
         return 1
 
