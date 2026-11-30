@@ -14,7 +14,7 @@ import time
 import types
 from collections.abc import Sequence
 from contextlib import contextmanager
-from dataclasses import KW_ONLY, dataclass
+from dataclasses import KW_ONLY, dataclass, field
 from functools import cached_property
 from http.cookiejar import MozillaCookieJar
 from importlib import import_module
@@ -29,6 +29,7 @@ from typing import (
     Iterable,
     Literal,
     NamedTuple,
+    Never,
     NotRequired,
     TypedDict,
 )
@@ -177,6 +178,7 @@ class HHApplicantTool:
     use_sixel: bool = False
     user_agent: str | None = None
     verbosity: int = 0
+    _is_setup: bool = field(default=False, init=False, repr=False)
 
     @classmethod
     def _create_parser(cls) -> argparse.ArgumentParser:
@@ -1277,22 +1279,33 @@ class HHApplicantTool:
         self.token_config.save()
         logger.info("Token saved: %s", self.token_config.path)
 
-    def create_config_dir(self) -> None:
-        self.config_dir_path.mkdir(
-            parents=True,
-            exist_ok=True,
-        )
+    def setup(self) -> None:
+        """Инициализация: каталог конфига -> логгер -> SIGTERM.
 
-    def configure_logger(
-        self,
-        verbosity: int | None = None,
-    ):
-        if verbosity is not None:
-            self.verbosity = verbosity
+        Использует текущие поля экземпляра. Идемпотентен: повторные вызовы
+        ничего не делают, поэтому его можно звать и вручную, и из
+        run / run_operation.
+        """
+        if self._is_setup:
+            return
+
+        self.config_dir_path.mkdir(parents=True, exist_ok=True)
         # Создаем путь до директории с логами
         verbosity_level = max(logging.DEBUG, logging.WARNING - self.verbosity * 10)
         configure_logger(verbosity_level, self.log_file)
         setup_terminal()
+
+        # basepyright не ругается, если аргументы начинаются с подчеркивания
+        def on_sigterm(_signum, _frame) -> Never:
+            raise KeyboardInterrupt
+
+        # Костыль для докер. signal.signal работает только в главном потоке
+        try:
+            signal.signal(signal.SIGTERM, on_sigterm)
+        except ValueError:
+            logger.debug("SIGTERM handler не установлен: не главный поток")
+
+        self._is_setup = True
 
     def _assign_args(self, args: BaseNamespace) -> None:
         for k, v in vars(args).items():
@@ -1302,21 +1315,15 @@ class HHApplicantTool:
         parser = self._create_parser()
         args = parser.parse_args(argv, namespace=BaseNamespace())
         self._assign_args(args)
-        self.create_config_dir()
-        self.configure_logger()
+        self.setup()
+
+        logger.debug("Путь до профиля: %s", self.config_dir_path)
         if is_docker():
             logger.info("Запущено через Docker")
-        logger.debug("Путь до профиля: %s", self.config_dir_path)
 
         if not self.operation_run:
             parser.print_help(file=sys.stderr)
             return 2
-
-        def on_sigterm(signum, frame):
-            raise KeyboardInterrupt
-
-        # Костыль для докер
-        signal.signal(signal.SIGTERM, on_sigterm)
 
         try:
             return self.operation_run(self, args)

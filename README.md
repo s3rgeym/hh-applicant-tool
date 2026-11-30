@@ -1644,6 +1644,8 @@ except Exception as e:
 from hh_applicant_tool import HHApplicantTool
 
 tool = HHApplicantTool()
+# Установить логер и пр
+tool.setup()
 print(tool.api_client.get('/me'))
 ```
 
