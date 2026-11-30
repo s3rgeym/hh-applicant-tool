@@ -1280,12 +1280,7 @@ class HHApplicantTool:
         logger.info("Token saved: %s", self.token_config.path)
 
     def setup(self) -> None:
-        """Инициализация: каталог конфига -> логгер -> SIGTERM.
-
-        Использует текущие поля экземпляра. Идемпотентен: повторные вызовы
-        ничего не делают, поэтому его можно звать и вручную, и из
-        run / run_operation.
-        """
+        """Инициализация: каталог конфига -> логгер -> SIGTERM."""
         if self._is_setup:
             return
 
@@ -1293,6 +1288,8 @@ class HHApplicantTool:
         # Создаем путь до директории с логами
         verbosity_level = max(logging.DEBUG, logging.WARNING - self.verbosity * 10)
         configure_logger(verbosity_level, self.log_file)
+
+        # В Windows Terminal цветной вывод без костылей не работает
         setup_terminal()
 
         # basepyright не ругается, если аргументы начинаются с подчеркивания
@@ -1303,7 +1300,7 @@ class HHApplicantTool:
         try:
             signal.signal(signal.SIGTERM, on_sigterm)
         except ValueError:
-            logger.debug("SIGTERM handler не установлен: не главный поток")
+            logger.warning("SIGTERM handler не установлен: не главный поток")
 
         self._is_setup = True
 
