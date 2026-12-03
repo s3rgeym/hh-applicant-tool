@@ -1157,6 +1157,7 @@ TypeError: ApiClient.__init__() got an unexpected keyword argument 'timeoutt'
 <br><br>
 <img width="380" height="282" alt="image" src="https://github.com/user-attachments/assets/725a341b-c59a-4083-9c1e-78ff3e8d1e91" />
 <br><em>Капча в винде</em>
+<br><br>
 <img width="640" height="266" alt="image" src="https://github.com/user-attachments/assets/030ce954-4146-45db-a59d-f823eabc54c8" />
 <br><em>Автоматическое распознание капчи (тут проблема в неудачно подобранной модели, поэтому текст распознается как хуйня)</em>
 </p>
