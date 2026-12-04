@@ -20,7 +20,7 @@ from ..ai.openai import OpenAIChat
 from ..api import BadResponse, Redirect, datatypes
 from ..api.datatypes import PaginatedItems, SearchVacancy, Vacancy
 from ..api.errors import ApiError, LimitExceeded
-from ..constants import GITHUB_PROFILE_URL, GITHUB_REPO_URL
+from ..constants import GITHUB_PROFILE_URL, GITHUB_REPO_URL, TELEGRAM_PERSONAL_ACCOUNT
 from ..errors import OperationError, XHRError
 from ..tool import BaseNamespace, BaseOperation
 from ..utils.datatypes import VacancyTestsData
@@ -126,7 +126,9 @@ DEFAULT_TEST_SYSTEM_PROMPT = """\
 DEFAULT_COVER_LETTER_PROMPT = (
     "Сгенерируй сопроводительное письмо не более 5-7 предложений "
     "для вакансии «%(vacancy_name)s» и работодателя «%(employer_name)s». "
-    "Меня зовут: %(first_name)s. Мое резюме: «%(resume_title)s». "
+    "Меня зовут: %(first_name)s. "
+    "Мое резюме: «%(resume_title)s». "
+    "Мой аккаунт в Телеграм: %(telegram_personal_account)s. "
     "Начни сразу с обращения или первого предложения, закончи именем. "
     "Только текст письма, без markdown и комментариев."
 )
@@ -707,6 +709,9 @@ class Operation(BaseOperation):
             "github_profile_url": self.tool.general_config.get(
                 "github_profile_url", GITHUB_PROFILE_URL
             ),
+            "telegram_personal_account": self.tool.general_config.get(
+                "telegram_personal_account", TELEGRAM_PERSONAL_ACCOUNT,
+            ), 
         }
         placeholders.update(
             self.tool.get_resume_placeholders(resume.get("id")),
