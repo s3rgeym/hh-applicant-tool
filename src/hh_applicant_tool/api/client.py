@@ -55,9 +55,7 @@ class BaseClient:
     proxy_url: str | None = None
 
     _previous_request_time: float = field(default=0.0, init=False)
-    _lock: Lock = field(
-        default_factory=Lock, init=False, compare=False, repr=False
-    )
+    _lock: Lock = field(default_factory=Lock, init=False, compare=False, repr=False)
 
     def __post_init__(self) -> None:
         self.delay = self.delay or DEFAULT_DELAY
@@ -90,7 +88,7 @@ class BaseClient:
             + self._previous_request_time
         )
         if wait > 0:
-            logger.debug("wait %fs before request", wait)
+            logger.debug("wait %.2fs before request", wait)
             time.sleep(wait)
 
     def request(
@@ -109,9 +107,7 @@ class BaseClient:
         url = self.resolve_url(endpoint)
 
         params_key = (
-            ("json" if as_json else "data")
-            if method in ("POST", "PUT")
-            else "params"
+            ("json" if as_json else "data") if method in ("POST", "PUT") else "params"
         )
 
         last_exc: Exception | None = None
@@ -161,8 +157,7 @@ class BaseClient:
                     rv = response.json() if response.text else {}
                 except ValueError as ex:  # включая JSONDecodeError
                     raise errors.BadResponse(
-                        f"Can't decode JSON: {method} {url} "
-                        f"({response.status_code})"
+                        f"Can't decode JSON: {method} {url} ({response.status_code})"
                     ) from ex
 
             errors.ApiError.raise_for_status(response, rv)
@@ -264,12 +259,8 @@ class ApiClient(BaseClient):
     )
 
     def __post_init__(self) -> None:
-        self.captcha_cooldown = (
-            self.captcha_cooldown or DEFAULT_CAPTCHA_COOLDOWN
-        )
-        self.max_captcha_attempts = (
-            self.max_captcha_attempts or MAX_CAPTCHA_ATTEMPTS
-        )
+        self.captcha_cooldown = self.captcha_cooldown or DEFAULT_CAPTCHA_COOLDOWN
+        self.max_captcha_attempts = self.max_captcha_attempts or MAX_CAPTCHA_ATTEMPTS
         return super().__post_init__()
 
     @property
@@ -341,18 +332,12 @@ class ApiClient(BaseClient):
                         attempts -= 1
                     if accepted:
                         if self.captcha_cooldown > 0:
-                            logger.debug(
-                                f"captcha cooldown: {captcha_cooldown}"
-                            )
+                            logger.debug(f"captcha cooldown: {captcha_cooldown}")
                             time.sleep(captcha_cooldown)
                         continue
                 raise
             except errors.Forbidden:
-                if (
-                    refreshed
-                    or not self.refresh_token
-                    or not self.is_access_expired
-                ):
+                if refreshed or not self.refresh_token or not self.is_access_expired:
                     raise
                 with self._refresh_lock:
                     # Тоже может в свою очередь кинуть 400 или 403, если refresh_token недействителен
