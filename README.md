@@ -2,6 +2,7 @@
 
 ![Publish to PyPI](https://github.com/s3rgeym/hh-applicant-tool/actions/workflows/publish.yml/badge.svg)
 [![PyPi Version](https://img.shields.io/pypi/v/hh-applicant-tool)]()
+[![PyPI - Python Version](https://img.shields.io/pypi/pyversions/hh-applicant-tool)]()
 [![Python Versions](https://img.shields.io/pypi/pyversions/hh-applicant-tool.svg)]()
 [![GitHub code size in bytes](https://img.shields.io/github/languages/code-size/s3rgeym/hh-applicant-tool)]()
 [![PyPI - Downloads](https://img.shields.io/pypi/dm/hh-applicant-tool)]()
