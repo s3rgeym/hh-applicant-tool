@@ -532,6 +532,9 @@ webview_user_agent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) App
 # (если не указать, берется GITHUB_PROFILE_URL из кода)
 # github_profile_url = "https://github.com/username"
 
+# Аккаунт в телеграм для вставки в сопроводительное письмо
+# telegram_personal_account = ""
+
 # ---------------------------------------------------------------------------
 # Использование AI
 #
