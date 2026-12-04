@@ -67,6 +67,7 @@ HH_DOMAIN_RE = re.compile(
 )
 
 TELEGRAM_CHAT_URL = "https://t.me/s3rgeym_chat"
+TELEGRAM_PERSONAL_ACCOUNT = "@feedback_s3rgeym_bot"
 
 GITHUB_PROFILE_URL = "https://github.com/s3rgeym"
 GITHUB_REPO_URL = f"{GITHUB_PROFILE_URL}/{PACKAGE_NAME}"
