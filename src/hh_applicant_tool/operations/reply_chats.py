@@ -580,6 +580,7 @@ class Operation(BaseOperation):
         )
 
     # ---------------------------------------------------------------- run
+    
     @property
     def ai_enabled(self) -> bool:
         return self.tool.ai_enabled
@@ -820,6 +821,7 @@ class Operation(BaseOperation):
         )
 
     # ----------------------------------------------------------- formatting
+    
     @staticmethod
     def format_compensation(comp: dict[str, Any] | None) -> str:
         if not comp:
