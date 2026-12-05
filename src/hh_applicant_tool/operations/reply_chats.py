@@ -1018,10 +1018,9 @@ class Operation(BaseOperation):
                     == item.get("lastViewedByCurrentUserMessageId"),
                 )
 
-                # Чаты упорядочены по дате,
-                # поэтому если чат старше N дней, то дальше не смотрим
+                # Если последнее сообщение чата старше N дней, то пропускаем его
                 if chat.is_last_message_older(days=STALE_AFTER_DAYS):
-                    return
+                    continue
 
                 if not self.is_relevant(chat):
                     continue
