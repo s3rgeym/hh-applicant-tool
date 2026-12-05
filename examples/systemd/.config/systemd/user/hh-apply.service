@@ -1,0 +1,11 @@
+[Unit]
+Description=HH-Applicant-Tool: Рассылка откликов
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/hh-applicant-tool apply-vacancies --search "Python Backend" --ai-filter
+# если путь к pipx другой — поправьте
+TimeoutStartSec=2h
+Nice=10

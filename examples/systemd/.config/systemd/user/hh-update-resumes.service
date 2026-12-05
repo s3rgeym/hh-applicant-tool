@@ -1,0 +1,8 @@
+[Unit]
+Description=HH-Applicant-Tool: Автообновление резюме
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/hh-applicant-tool update-resumes

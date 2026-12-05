@@ -1,0 +1,10 @@
+[Unit]
+Description=Ежедневный запуск откликов на HH.RU
+
+[Timer]
+OnCalendar=*-*-* 10:00:00
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

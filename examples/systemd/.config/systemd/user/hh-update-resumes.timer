@@ -1,0 +1,10 @@
+[Unit]
+Description=Обновление резюме на HH.RU каждые 4 часа
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=4h
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

@@ -108,10 +108,10 @@ class BaseClient:
 
         # Объединяем параметры
         if query:
-            d = defaultdict(list)
+            merged = defaultdict(list)
             for k, v in (*parse_qsl(query), *(params or {}).items()):
-                d[k].extend(v if isinstance(v, (tuple, list)) else [v])
-            params = dict(d)
+                merged[k].extend(v if isinstance(v, (tuple, list)) else [v])
+            params = dict(merged)
 
         url = self.resolve_url(endpoint)
         last_exc: Exception | None = None
