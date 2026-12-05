@@ -69,9 +69,7 @@ def build_request_kwargs(
     is_json_object = params[0].lstrip().startswith("{")
     if is_json_object:
         if len(params) > 1:
-            raise ValueError(
-                "JSON должен быть единственным аргументом после endpoint!"
-            )
+            raise ValueError("JSON должен быть единственным аргументом после endpoint!")
         body = json.loads(params[0])
     else:
         body = parse_pairs(params, typed=force_json)
@@ -113,8 +111,6 @@ class Operation(BaseOperation):
         except ValueError as ex:  # JSONDecodeError тоже ValueError
             logger.error("%s", ex)
             return 2
-
-        logger.debug("%s %s %r", method, endpoint, kwargs)
 
         try:
             result = tool.api_client.request(method, endpoint, **kwargs)

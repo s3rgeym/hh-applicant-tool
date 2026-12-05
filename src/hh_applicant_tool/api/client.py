@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import dataclasses
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from functools import cached_property
 from threading import Lock
@@ -95,15 +96,12 @@ class BaseClient:
         self,
         method: AllowedMethods,
         endpoint: str,
-        params: dict[str, Any] | None = None,
-        data: dict[str, Any] | None = None,
-        json: dict[str, Any] | None = None,
+        params: Mapping[str, object] | None = None,
+        data: Mapping[str, object] | None = None,
+        json: Mapping[str, object] | None = None,
         delay: float | None = None,
-        **kwargs: Any,
     ) -> T:
         method = method.upper()
-        params = dict(params or {})
-        params.update(kwargs)
         url = self.resolve_url(endpoint)
         last_exc: Exception | None = None
 
@@ -112,7 +110,7 @@ class BaseClient:
                 self._wait_for_delay(delay)
 
                 logger.debug(
-                    f"({attempt}/{self.max_retries}) {method} {url} payload={params or data or json}",
+                    f"({attempt}/{self.max_retries}) {method} {url} {params=} {data=} {json=}",
                 )
 
                 try:
@@ -164,16 +162,36 @@ class BaseClient:
         assert last_exc is not None
         raise last_exc
 
-    def get(self, endpoint: str, params: dict[str, Any] | None = None, **kwargs) -> T:
+    def get(
+        self,
+        endpoint: str,
+        params: Mapping[str, object] | None = None,
+        **kwargs: Any,
+    ) -> T:
         return self.request("GET", endpoint, params, **kwargs)
 
-    def post(self, endpoint: str, data: dict[str, Any] | None = None, **kwargs) -> T:
+    def post(
+        self,
+        endpoint: str,
+        data: Mapping[str, object] | None = None,
+        **kwargs: Any,
+    ) -> T:
         return self.request("POST", endpoint, data=data, **kwargs)
 
-    def put(self, endpoint: str, data: dict[str, Any] | None = None, **kwargs) -> T:
+    def put(
+        self,
+        endpoint: str,
+        data: Mapping[str, object] | None = None,
+        **kwargs: Any,
+    ) -> T:
         return self.request("PUT", endpoint, data=data, **kwargs)
 
-    def delete(self, endpoint: str, params: dict[str, Any] | None = None, **kwargs) -> T:
+    def delete(
+        self,
+        endpoint: str,
+        params: Mapping[str, object] | None = None,
+        **kwargs: Any,
+    ) -> T:
         return self.request("DELETE", endpoint, params, **kwargs)
 
     def resolve_url(self, url: str) -> str:
@@ -190,7 +208,10 @@ class OAuthClient(BaseClient):
     scope: str = ""
     redirect_uri: str = ""
 
-    def authorize_url(self, **kwargs: Any) -> str:
+    def authorize_url(
+        self,
+        **kwargs: Any,
+    ) -> str:
         params = dict(
             client_id=self.client_id,
             redirect_uri=self.redirect_uri,
@@ -205,7 +226,7 @@ class OAuthClient(BaseClient):
         return self.resolve_url(f"/authorize?{query}")
 
     def request_access_token(
-        self, endpoint: str, params: dict[str, Any] | None = None, **kw: Any
+        self, endpoint: str, params: Mapping[str, object] | None = None, **kw: Any
     ) -> AccessToken:
         tok = self.post(endpoint, params, **kw)
         return {
@@ -290,19 +311,18 @@ class ApiClient(BaseClient):
         self,
         method: AllowedMethods,
         endpoint: str,
-        params: dict[str, Any] | None = None,
-        data: dict[str, Any] | None = None,
-        json: dict[str, Any] | None = None,
+        params: Mapping[str, object] | None = None,
+        data: Mapping[str, object] | None = None,
+        json: Mapping[str, object] | None = None,
         delay: float | None = None,
         *,
         captcha_cooldown: float | None = None,
         max_captcha_attempts: int | None = None,
-        **kwargs,
     ):
         captcha_cooldown = captcha_cooldown or self.captcha_cooldown
         max_captcha_attempts = max_captcha_attempts or self.max_captcha_attempts
         refreshed = False
-    
+
         while True:
             used_token = self.access_token  # с каким токеном уходит запрос
             try:
@@ -313,9 +333,8 @@ class ApiClient(BaseClient):
                     data,
                     json,
                     delay,
-                    **kwargs,
                 )
-    
+
             # Глобальный перехват ошибок капчи
             except errors.CaptchaRequired as ex:
                 if not self.captcha_handler:
@@ -337,7 +356,7 @@ class ApiClient(BaseClient):
                 if not accepted:
                     raise
                 continue
-    
+
             except errors.Forbidden:
                 with self._refresh_lock:
                     # Пока ждали лок, токен уже обновил другой поток:
