@@ -1312,7 +1312,7 @@ enabled = false
 - `hh-applicant-tool update-resumes` — перезапуск каждые 4 часа;
 - `hh-applicant-tool reply-chats` — запуск при старте системы.
 
-### Linux (cron/cronie)
+### Cron
 
 Откройте редактор расписания:
 
@@ -1342,7 +1342,102 @@ $ which hh-applicant-tool
 
 Указывать надо всегда полный путь.
 
-Тут можно еще написать про сервисы Systemd.
+### Systemd
+
+Авторизуйтесь, настройте и простестируйте AI, а затем создайте конфиги.
+
+`~/.config/systemd/user/hh-apply.service`:
+```conf
+[Unit]
+Description=HH-Applicant-Tool: Рассылка откликов
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/hh-applicant-tool apply-vacancies --search "Python Backend" --ai-filter
+# если путь к pipx другой — поправьте
+TimeoutStartSec=2h
+Nice=10
+```
+
+`~/.config/systemd/user/hh-apply.timer`:
+```conf
+[Unit]
+Description=Ежедневный запуск откликов на HH.RU
+
+[Timer]
+OnCalendar=*-*-* 10:00:00
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+`~/.config/systemd/user/hh-update-resumes.service`:
+```conf
+[Unit]
+Description=HH-Applicant-Tool: Автообновление резюме
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/hh-applicant-tool update-resumes
+```
+
+`~/.config/systemd/user/hh-update-resumes.timer`:
+```conf
+[Unit]
+Description=Обновление резюме на HH.RU каждые 4 часа
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=4h
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target
+```
+
+`~/.config/systemd/user/hh-reply-chats.service`:
+```conf
+[Unit]
+Description=HH-Applicant-Tool: Автоответчик
+Wants=network-online.target
+After=network-online.target
+# не уходить в вечный рестарт: не более 10 падений за 10 минут
+StartLimitIntervalSec=600
+StartLimitBurst=10
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/hh-applicant-tool reply-chats
+Restart=always
+RestartSec=30
+# остановка по SIGTERM без зависаний
+TimeoutStopSec=30
+Nice=10
+
+[Install]
+WantedBy=default.target
+```
+
+Запуск:
+
+```bash
+systemctl --user daemon-reload
+
+# Запускаем таймеры
+systemctl --user enable --now hh-apply.timer hh-update-resumes.timer
+
+# Автооветчик постоянно в фоне работать должен
+systemctl --user enable --now hh-reply-chats.service
+
+# Чтобы пользовательские сервисы запускались до логина пользователя и после логаута
+sudo loginctl enable-linger "$USER"
+```
 
 ### KDE
 
