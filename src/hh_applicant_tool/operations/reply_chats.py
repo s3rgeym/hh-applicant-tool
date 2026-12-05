@@ -580,7 +580,7 @@ class Operation(BaseOperation):
         )
 
     # ---------------------------------------------------------------- run
-    
+
     @property
     def ai_enabled(self) -> bool:
         return self.tool.ai_enabled
@@ -821,7 +821,7 @@ class Operation(BaseOperation):
         )
 
     # ----------------------------------------------------------- formatting
-    
+
     @staticmethod
     def format_compensation(comp: dict[str, Any] | None) -> str:
         if not comp:
@@ -1039,7 +1039,7 @@ class Operation(BaseOperation):
                 break
 
     # --------------------------------------------------------- templates
-    
+
     def get_cached_resume_placeholders(self, resume_id: str) -> dict[str, str]:
         if not hasattr(self, "_resume_placeholders"):
             self._resume_placeholders = {}

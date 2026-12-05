@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import dataclasses
 import time
+from collections import defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from functools import cached_property
 from threading import Lock
 from typing import Any, Callable, Literal, TypeVar
-from urllib.parse import urlencode, urljoin
+from urllib.parse import parse_qsl, urlencode, urljoin
 
 import requests
 
@@ -103,6 +104,15 @@ class BaseClient:
         delay: float | None = None,
     ) -> T:
         method = method.upper()
+        endpoint, _, query = endpoint.partition("?")
+
+        # Объединяем параметры
+        if query:
+            d = defaultdict(list)
+            for k, v in (*parse_qsl(query), *(params or {}).items()):
+                d[k].extend(v if isinstance(v, (tuple, list)) else [v])
+            params = dict(d)
+
         url = self.resolve_url(endpoint)
         last_exc: Exception | None = None
 
