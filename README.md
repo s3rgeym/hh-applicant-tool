@@ -1312,36 +1312,6 @@ enabled = false
 - `hh-applicant-tool update-resumes` — перезапуск каждые 4 часа;
 - `hh-applicant-tool reply-chats` — запуск при старте системы.
 
-### Cron
-
-Откройте редактор расписания:
-
-```sh
-sudo crontab -u user -e
-```
-
-И добавьте строки:
-
-```cron
-# Запуск apply-vacancies каждые 24 часа (в полночь)
-0 0 * * * su -s /bin/sh user -c '/путь/к/hh-applicant-tool apply-vacancies'
-
-# Запуск update-resumes каждые 4 часа
-0 */4 * * * su -s /bin/sh user -c '/путь/к/hh-applicant-tool update-resumes'
-
-# Запуск reply-chats при старте системы
-@reboot su -s /bin/sh user -c '/путь/к/hh-applicant-tool reply-chats'
-```
-
-Путь до `hh-applicant-tool` можно узнать так:
-
-```sh
-$ which hh-applicant-tool
-/home/sergey/.local/bin/hh-applicant-tool
-```
-
-Указывать надо всегда полный путь.
-
 ### Systemd
 
 Авторизуйтесь, настройте и простестируйте AI, а затем создайте конфиги.
@@ -1438,6 +1408,36 @@ systemctl --user enable --now hh-reply-chats.service
 # Чтобы пользовательские сервисы запускались до логина пользователя и после логаута
 sudo loginctl enable-linger "$USER"
 ```
+
+### Cron
+
+Откройте редактор расписания:
+
+```sh
+sudo crontab -u user -e
+```
+
+И добавьте строки:
+
+```cron
+# Запуск apply-vacancies каждые 24 часа (в полночь)
+0 0 * * * su -s /bin/sh user -c '/путь/к/hh-applicant-tool apply-vacancies'
+
+# Запуск update-resumes каждые 4 часа
+0 */4 * * * su -s /bin/sh user -c '/путь/к/hh-applicant-tool update-resumes'
+
+# Запуск reply-chats при старте системы
+@reboot su -s /bin/sh user -c '/путь/к/hh-applicant-tool reply-chats'
+```
+
+Путь до `hh-applicant-tool` можно узнать так:
+
+```sh
+$ which hh-applicant-tool
+/home/sergey/.local/bin/hh-applicant-tool
+```
+
+Указывать надо всегда полный путь.
 
 ### KDE
 
