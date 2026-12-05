@@ -332,7 +332,7 @@ class ApiClient(BaseClient):
         *,
         captcha_cooldown: float | None = None,
         max_captcha_attempts: int | None = None,
-    ):
+    ) -> T:
         captcha_cooldown = captcha_cooldown or self.captcha_cooldown
         max_captcha_attempts = max_captcha_attempts or self.max_captcha_attempts
         refreshed = False
