@@ -98,6 +98,7 @@ class BaseClient:
         endpoint: str,
         params: Mapping[str, object] | None = None,
         data: Mapping[str, object] | None = None,
+        # Некоторые эндпоинты API принимают только json!
         json: Mapping[str, object] | None = None,
         delay: float | None = None,
     ) -> T:
