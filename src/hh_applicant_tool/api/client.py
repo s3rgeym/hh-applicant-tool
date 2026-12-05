@@ -111,7 +111,10 @@ class BaseClient:
                 self._wait_for_delay(delay)
 
                 logger.debug(
-                    f"({attempt}/{self.max_retries}) {method} {url} {params=} {data=} {json=}",
+                    f"({attempt}/{self.max_retries}) {method} {url}"
+                    + (f" {params=}" if params else "")
+                    + (f" {data=}" if data else "")
+                    + (f" {json=}" if json else "")
                 )
 
                 try:
