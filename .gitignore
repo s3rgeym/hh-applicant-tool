@@ -89,3 +89,6 @@ jadx_out/
 models/
 docker-compose.yml
 /Session.vim
+
+# Локальный конфиг и кэш запусков (токены, куки, логи)
+config/

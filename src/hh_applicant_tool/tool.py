@@ -40,6 +40,7 @@ import requests
 from hh_applicant_tool.utils.package import PACKAGE_NAME, get_package_version
 
 from . import ai, api
+from .captcha_local import LocalCaptchaClient
 from .constants import (
     ACCEPT_HEADER,
     ACCEPT_LANGUAGE_HEADER,
@@ -666,6 +667,21 @@ class HHApplicantTool:
         return server
 
     def _solve_captcha(self, image_data: bytes) -> str:
+        # 1. Сначала свой OCR-сервис: быстро, на CPU, не трогает видеопамять
+        local = self.captcha_local
+        if local is not None and not self.captcha_manual:
+            answer = local.solve(image_data)
+            if answer is not None and answer.confidence >= local.min_confidence:
+                logger.debug(
+                    "CAPTCHA распознана локально: %r (%.3f, %d мс)",
+                    answer.text, answer.confidence, answer.elapsed_ms)
+                return answer.text
+            if answer is not None:
+                logger.debug(
+                    "Локальный OCR не уверен: %r (%.3f < %.3f)",
+                    answer.text, answer.confidence, local.min_confidence)
+
+        # 2. Vision-модель, 3. окно/tkinter, 4. терминал
         if self.ai_enabled and not self.captcha_manual:
             logger.debug("Try recognize CAPTCHA text via AI")
             return self.captcha_ai.recognize_text(image_data)
@@ -1166,6 +1182,18 @@ class HHApplicantTool:
             self.api_client.delete("/oauth/token")
         finally:
             self.api_client.reset_tokens()
+
+    @cached_property
+    def captcha_local(self) -> LocalCaptchaClient | None:
+        """Клиент локального OCR-сервиса из секции [captcha] конфига."""
+        section = self.config.get("captcha") or {}
+        url = section.get("local_url")
+        if not url:
+            return None
+        return LocalCaptchaClient(
+            str(url),
+            min_confidence=float(section.get("min_confidence", 0.97)),
+        )
 
     @cached_property
     def captcha_ai(self) -> ai.OpenAIChat:
