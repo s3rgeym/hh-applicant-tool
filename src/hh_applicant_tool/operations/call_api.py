@@ -5,6 +5,8 @@ import json
 import sys
 from typing import TYPE_CHECKING, Any
 
+import requests
+
 from ..api import ApiError
 from ..tool import BaseNamespace, BaseOperation
 from ..utils import json as jsonutils
@@ -13,9 +15,72 @@ from ..utils.logging import logger
 if TYPE_CHECKING:
     from ..tool import HHApplicantTool
 
+METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE"}
+# У этих методов нет тела: параметры уходят в query string
+QUERY_METHODS = {"GET", "DELETE"}
+
 
 class Namespace(BaseNamespace):
-    arguments: list[str]
+    arg: list[str]
+    json: bool
+
+
+def split_method(arg: list[str]) -> tuple[str, str, list[str]]:
+    """['POST', '/x', 'a=1'] -> ('POST', '/x', ['a=1']). Метод по умолчанию GET."""
+    if arg[0].upper() in METHODS:
+        method, *rest = arg
+        method = method.upper()
+    else:
+        method, rest = "GET", arg
+    if not rest:
+        raise ValueError("Не указан endpoint")
+    endpoint, *params = rest
+    return method, endpoint, params
+
+
+def parse_value(raw: str) -> Any:
+    """Число, true/null, объект и т.п. разбираются как JSON, остальное строка."""
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError:
+        return raw
+
+
+def parse_pairs(params: list[str], *, typed: bool) -> dict[str, Any]:
+    body: dict[str, Any] = {}
+    for param in params:
+        key, _, value = param.partition("=")
+        if typed:
+            body[key] = parse_value(value)
+        else:
+            # API принимает повторяющиеся ключи (фильтры),
+            # а не значения через запятую
+            body.setdefault(key, []).append(value)
+    return body
+
+
+def build_request_kwargs(
+    method: str, params: list[str], force_json: bool
+) -> dict[str, Any]:
+    """Раскладывает параметры CLI по params / data / json для ApiClient.request."""
+    if not params:
+        return {}
+
+    is_json_object = params[0].lstrip().startswith("{")
+    if is_json_object:
+        if len(params) > 1:
+            raise ValueError(
+                "JSON должен быть единственным аргументом после endpoint!"
+            )
+        body = json.loads(params[0])
+    else:
+        body = parse_pairs(params, typed=force_json)
+
+    if method in QUERY_METHODS:
+        return {"params": body}
+    if is_json_object or force_json:
+        return {"json": body}
+    return {"data": body}
 
 
 class Operation(BaseOperation):
@@ -37,73 +102,29 @@ class Operation(BaseOperation):
         parser.add_argument(
             "--json",
             "-j",
-            default=False,
-            help="Принудительно отправить запрос телом в JSON и content-type application/json",
             action="store_true",
+            help="Принудительно отправить запрос телом в JSON и content-type application/json",
         )
 
-    def _build_payload(
-        self, params: list[str]
-    ) -> tuple[dict[str, Any] | None, bool]:
-        if not params:
-            return None, False
-
-        as_json = False
-        payload = None
-
-        if params[0].lstrip().startswith("{") and params[0].rstrip().endswith(
-            "}"
-        ):
-            if len(params) > 1:
-                raise ValueError(
-                    "JSON должен быть единственным аргументом после endpoint!"
-                )
-            as_json = True
-            payload = json.loads(params[0])
-        elif self._args.json:
-            as_json = True
-            payload = {}
-            for param in params:
-                name, _, value = param.partition("=")
-                try:
-                    value = json.loads(value)
-                except json.JSONDecodeError:
-                    pass
-                payload[name] = value
-        else:
-            payload = {}
-            for param in params:
-                # API принимает параметры с одинаковым именем
-                # Так сделано для фильтров вместо передачи
-                # чего-то чз запятую
-                key, _, value = param.partition("=")
-                payload.setdefault(key, []).append(value)
-
-        return payload, as_json
-
     def run(self, tool: HHApplicantTool, args: Namespace) -> int | None:
-        self._args = args
-        api_client = tool.api_client
-
-        methods = {"GET", "POST", "PUT", "PATCH", "DELETE"}
-
-        if args.arg[0].upper() in methods:
-            method, endpoint, *params = args.arg
-        else:
-            method = "GET"
-            endpoint, *params = args.arg
-
-        payload, as_json = self._build_payload(params)
-        logger.debug("%r %s", payload, as_json)
         try:
-            result = api_client.request(
-                method,
-                endpoint,
-                params=payload,
-                as_json=as_json,
-            )
-            print(jsonutils.dumps(result))
+            method, endpoint, params = split_method(args.arg)
+            kwargs = build_request_kwargs(method, params, args.json)
+        except ValueError as ex:  # JSONDecodeError тоже ValueError
+            logger.error("%s", ex)
+            return 2
+
+        logger.debug("%s %s %r", method, endpoint, kwargs)
+
+        try:
+            result = tool.api_client.request(method, endpoint, **kwargs)
         except ApiError as ex:
             logger.debug(ex)
-            jsonutils.dump(ex.data, sys.stderr)
+            jsonutils.dump(getattr(ex, "data", {"error": str(ex)}), sys.stderr)
             return 1
+        except requests.RequestException as ex:
+            logger.error("%s", ex)
+            return 1
+
+        print(jsonutils.dumps(result))
+        return 0
