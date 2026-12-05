@@ -96,20 +96,15 @@ class BaseClient:
         method: AllowedMethods,
         endpoint: str,
         params: dict[str, Any] | None = None,
-        *,
+        data: dict[str, Any] | None = None,
+        json: dict[str, Any] | None = None,
         delay: float | None = None,
-        as_json: bool = False,
         **kwargs: Any,
     ) -> T:
         method = method.upper()
         params = dict(params or {})
         params.update(kwargs)
         url = self.resolve_url(endpoint)
-
-        params_key = (
-            ("json" if as_json else "data") if method in ("POST", "PUT") else "params"
-        )
-
         last_exc: Exception | None = None
 
         for attempt in range(1, self.max_retries + 1):
@@ -117,7 +112,7 @@ class BaseClient:
                 self._wait_for_delay(delay)
 
                 logger.debug(
-                    f"({attempt}/{self.max_retries}) {method} {url} {params_key}={params!r}",
+                    f"({attempt}/{self.max_retries}) {method} {url} payload={params or data or json}",
                 )
 
                 try:
@@ -126,12 +121,14 @@ class BaseClient:
                     response = self.session.request(
                         method,
                         url,
+                        params=params,
+                        data=data,
+                        json=json,
                         headers=self._default_headers(),
                         proxies=get_proxies_dict(self.proxy_url),
                         allow_redirects=False,
-                        **{params_key: params},
                     )
-                except requests.ConnectionError as ex:
+                except (requests.ConnectionError, requests.Timeout) as ex:
                     logger.warning(
                         "(%d/%d) connection error: %s %s: %s",
                         attempt,
@@ -167,17 +164,17 @@ class BaseClient:
         assert last_exc is not None
         raise last_exc
 
-    def get(self, *args, **kwargs) -> T:
-        return self.request("GET", *args, **kwargs)
+    def get(self, endpoint: str, params: dict[str, Any] | None = None, **kwargs) -> T:
+        return self.request("GET", endpoint, params, **kwargs)
 
-    def post(self, *args, **kwargs) -> T:
-        return self.request("POST", *args, **kwargs)
+    def post(self, endpoint: str, data: dict[str, Any] | None = None, **kwargs) -> T:
+        return self.request("POST", endpoint, data=data, **kwargs)
 
-    def put(self, *args, **kwargs) -> T:
-        return self.request("PUT", *args, **kwargs)
+    def put(self, endpoint: str, data: dict[str, Any] | None = None, **kwargs) -> T:
+        return self.request("PUT", endpoint, data=data, **kwargs)
 
-    def delete(self, *args, **kwargs) -> T:
-        return self.request("DELETE", *args, **kwargs)
+    def delete(self, endpoint: str, params: dict[str, Any] | None = None, **kwargs) -> T:
+        return self.request("DELETE", endpoint, params, **kwargs)
 
     def resolve_url(self, url: str) -> str:
         return urljoin(self.base_url, url.lstrip("/"))
@@ -291,11 +288,12 @@ class ApiClient(BaseClient):
 
     def request(
         self,
-        method,
-        endpoint,
-        params=None,
-        delay=None,
-        as_json=False,
+        method: AllowedMethods,
+        endpoint: str,
+        params: dict[str, Any] | None = None,
+        data: dict[str, Any] | None = None,
+        json: dict[str, Any] | None = None,
+        delay: float | None = None,
         *,
         captcha_cooldown: float | None = None,
         max_captcha_attempts: int | None = None,
@@ -304,46 +302,58 @@ class ApiClient(BaseClient):
         captcha_cooldown = captcha_cooldown or self.captcha_cooldown
         max_captcha_attempts = max_captcha_attempts or self.max_captcha_attempts
         refreshed = False
+    
         while True:
+            used_token = self.access_token  # с каким токеном уходит запрос
             try:
                 return super().request(
                     method,
                     endpoint,
                     params,
-                    delay=delay,
-                    as_json=as_json,
+                    data,
+                    json,
+                    delay,
                     **kwargs,
                 )
+    
             # Глобальный перехват ошибок капчи
             except errors.CaptchaRequired as ex:
                 if not self.captcha_handler:
                     raise
+                accepted = False
                 # Одновременно капчу несколько потоков решать не должны
                 with self._captcha_lock:
-                    attempts = max_captcha_attempts
-                    while attempts:
+                    for attempt in range(1, max_captcha_attempts + 1):
                         logger.debug(
-                            f"({max_captcha_attempts - attempts + 1}/{max_captcha_attempts}) handle captcha: {ex.captcha_url}"
+                            f"({attempt}/{max_captcha_attempts}) handle captcha: {ex.captcha_url}"
                         )
-                        accepted = self.captcha_handler(ex.captcha_url)
-                        if accepted:
+                        if self.captcha_handler(ex.captcha_url):
                             logger.info("captcha accepted!")
+                            accepted = True
                             break
-                        attempts -= 1
-                    if accepted:
-                        if self.captcha_cooldown > 0:
-                            logger.debug(f"captcha cooldown: {captcha_cooldown}")
-                            time.sleep(captcha_cooldown)
-                        continue
-                raise
-            except errors.Forbidden:
-                if refreshed or not self.refresh_token or not self.is_access_expired:
+                    if accepted and captcha_cooldown > 0:
+                        logger.debug(f"captcha cooldown: {captcha_cooldown}")
+                        time.sleep(captcha_cooldown)
+                if not accepted:
                     raise
+                continue
+    
+            except errors.Forbidden:
                 with self._refresh_lock:
-                    # Тоже может в свою очередь кинуть 400 или 403, если refresh_token недействителен
+                    # Пока ждали лок, токен уже обновил другой поток:
+                    # просто повторяем запрос с новым токеном
+                    if self.access_token != used_token:
+                        refreshed = True
+                        continue
+                    if (
+                        refreshed
+                        or not self.refresh_token
+                        or not self.is_access_expired
+                    ):
+                        raise
+                    # Может кинуть 400 или 403, если refresh_token недействителен
                     try:
                         self.refresh_access_token()
-                    # Ошибка слишком общая
                     except (errors.BadRequest, errors.Forbidden):
                         self.reset_tokens()
                         raise
