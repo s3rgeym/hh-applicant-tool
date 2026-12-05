@@ -112,9 +112,9 @@ class BaseClient:
 
                 logger.debug(
                     f"({attempt}/{self.max_retries}) {method} {url}"
-                    + (f" {params=}" if params else "")
-                    + (f" {data=}" if data else "")
-                    + (f" {json=}" if json else "")
+                    + (f"; {params=}" if params else "")
+                    + (f"; {data=}" if data else "")
+                    + (f"; {json=}" if json else "")
                 )
 
                 try:
