@@ -910,28 +910,29 @@ class Operation(BaseOperation):
 
     # --------------------------------------------------- collecting chats
 
-    # Эту функцию сгенерировал нейродурак, а потому она не очень логична
-    # TODO: если функция лишь что-то проверяет, то в ней не должно быть каких-то действий
-    def is_processable(self, chat: ProcessingChat) -> bool:
-        """Единое место для всех проверок: нужно ли разбирать чат."""
+    def is_relevant(self, chat: ProcessingChat) -> bool:
+        """Чат вообще подлежит рассмотрению в этом цикле (без побочных эффектов)."""
         # Это сообщение мы уже разбирали
         if chat.last_message_id in self._viewed_messages:
-            # logger.debug(
-            #     "Пропускаю чат #%d: последнее сообщение уже просмотрено",
-            #     chat.chat_id,
-            # )
             return False
 
         # Фильтр по резюме
         if self.resume_id and chat.resume_id != self.resume_id:
             return False
 
-        # Отказ: выходим из чата
+        return True
+
+    def leave_discarded_chat(self, chat: ProcessingChat) -> None:
+        """Выходит из чата, в котором работодатель отказал."""
+        logger.info("Покидаем чат #%d с отказом", chat.chat_id)
+        print("Покидаем чат с отказом", chat.chat_id)
+        if not self.dry_run:
+            self.leave_chat(chat.chat_id)
+
+    def is_processable(self, chat: ProcessingChat) -> bool:
+        """Нужно ли отвечать в чат. Только проверки, без побочных эффектов."""
+        # Отказ: отвечать не нужно, из чата выходит get_processing_chats
         if chat.applicant_state == "DISCARD":
-            logger.info("Покидаем чат #%d с отказом", chat.chat_id)
-            print("Покидаем чат с отказом", chat.chat_id)
-            if not self.dry_run:
-                self.leave_chat(chat.chat_id)
             return False
 
         if chat.last_is_mine:
@@ -959,9 +960,10 @@ class Operation(BaseOperation):
         return True
 
     def get_processing_chats(self, max_pages) -> Iterator[ProcessingChat]:
-        """Собирает чаты, которые ещё не были обработаны в текущем цикле."""
-        # employer_blacklist = set(self.tool.get_blacklisted())
+        """Собирает чаты, которые ещё не были обработаны в текущем цикле.
 
+        Чаты с отказом работодателя по пути покидаются.
+        """
         count = 0
         from_key = None
         for page in range(1, max_pages + 1):
@@ -1019,6 +1021,13 @@ class Operation(BaseOperation):
                 if chat.is_last_message_older(days=STALE_AFTER_DAYS):
                     return
 
+                if not self.is_relevant(chat):
+                    continue
+
+                if chat.applicant_state == "DISCARD":
+                    self.leave_discarded_chat(chat)
+                    continue
+
                 if self.is_processable(chat):
                     yield chat
 
@@ -1029,6 +1038,7 @@ class Operation(BaseOperation):
                 break
 
     # --------------------------------------------------------- templates
+    
     def get_cached_resume_placeholders(self, resume_id: str) -> dict[str, str]:
         if not hasattr(self, "_resume_placeholders"):
             self._resume_placeholders = {}
