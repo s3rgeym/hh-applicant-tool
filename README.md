@@ -1329,15 +1329,15 @@ sudo crontab -u user -e
 # Запуск update-resumes каждые 4 часа
 0 */4 * * * su -s /bin/sh user -c '/путь/к/hh-applicant-tool update-resumes'
 
-# Запуск reply-employers при старте системы
-@reboot su -s /bin/sh user -c '/путь/к/hh-applicant-tool reply-employers'
+# Запуск reply-chats при старте системы
+@reboot su -s /bin/sh user -c '/путь/к/hh-applicant-tool reply-chats'
 ```
 
 Путь до `hh-applicant-tool` можно узнать так:
 
 ```sh
 $ which hh-applicant-tool
-/home/sergey/Projects/hh-applicant-tool/.venv/bin/hh-applicant-tool
+/home/sergey/.local/bin/hh-applicant-tool
 ```
 
 Указывать надо всегда полный путь.
