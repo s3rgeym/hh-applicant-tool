@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from functools import cached_property
 from threading import Lock
-from typing import Any, Callable, Literal, TypeVar
+from typing import Any, Callable, Literal
 from urllib.parse import parse_qsl, urlencode, urljoin
 
 import requests
@@ -41,8 +41,6 @@ AllowedMethods = Literal[
     "put",
     "delete",
 ]
-
-T = TypeVar("T")
 
 
 # Thread-safe
@@ -102,7 +100,7 @@ class BaseClient:
         # Некоторые эндпоинты API принимают только json!
         json: Mapping[str, object] | None = None,
         delay: float | None = None,
-    ) -> T:
+    ) -> dict[str, Any]:
         method = method.upper()
         endpoint, _, query = endpoint.partition("?")
 
@@ -181,7 +179,7 @@ class BaseClient:
         endpoint: str,
         params: Mapping[str, object] | None = None,
         **kwargs: Any,
-    ) -> T:
+    ) -> dict[str, Any]:
         return self.request("GET", endpoint, params, **kwargs)
 
     def post(
@@ -189,7 +187,7 @@ class BaseClient:
         endpoint: str,
         data: Mapping[str, object] | None = None,
         **kwargs: Any,
-    ) -> T:
+    ) -> dict[str, Any]:
         return self.request("POST", endpoint, data=data, **kwargs)
 
     def put(
@@ -197,7 +195,7 @@ class BaseClient:
         endpoint: str,
         data: Mapping[str, object] | None = None,
         **kwargs: Any,
-    ) -> T:
+    ) -> dict[str, Any]:
         return self.request("PUT", endpoint, data=data, **kwargs)
 
     def delete(
@@ -205,7 +203,7 @@ class BaseClient:
         endpoint: str,
         params: Mapping[str, object] | None = None,
         **kwargs: Any,
-    ) -> T:
+    ) -> dict[str, Any]:
         return self.request("DELETE", endpoint, params, **kwargs)
 
     def resolve_url(self, url: str) -> str:
@@ -332,7 +330,7 @@ class ApiClient(BaseClient):
         *,
         captcha_cooldown: float | None = None,
         max_captcha_attempts: int | None = None,
-    ) -> T:
+    ) -> dict[str, Any]:
         captcha_cooldown = captcha_cooldown or self.captcha_cooldown
         max_captcha_attempts = max_captcha_attempts or self.max_captcha_attempts
         refreshed = False
