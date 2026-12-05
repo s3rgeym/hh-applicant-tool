@@ -1316,6 +1316,9 @@ enabled = false
 
 Авторизуйтесь, настройте и простестируйте AI, а затем создайте конфиги.
 
+<details>
+<summary>Эти конфиги лежат в <code>examples/systemd</code>.</summary>
+  
 `~/.config/systemd/user/hh-apply.service`:
 ```conf
 [Unit]
@@ -1393,6 +1396,7 @@ Nice=10
 [Install]
 WantedBy=default.target
 ```
+</details>
 
 Запуск:
 
