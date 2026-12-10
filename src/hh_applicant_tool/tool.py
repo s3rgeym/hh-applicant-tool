@@ -36,6 +36,7 @@ from typing import (
 from urllib.parse import parse_qs, quote, urljoin, urlsplit
 from weakref import WeakValueDictionary
 
+import platformdirs
 import requests
 
 from . import ai, api
@@ -49,7 +50,6 @@ from .constants import (
     CAPTCHA_SOLVE_MAX_DELAY,
     CAPTCHA_SOLVE_MIN_DELAY,
     CAPTCHA_SUCCESS_BACKURL,
-    CONFIG_DIR,
     CONFIG_FILENAME,
     COOKIES_FILENAME,
     DEFAULT_CAPTCHA_LANGUAGE,
@@ -73,7 +73,7 @@ from .utils.config import ConfigJSON, ConfigTOML
 from .utils.datatypes import ResumePlaceholders
 from .utils.helpers import get_proxies_dict
 from .utils.logging import configure_logger, logger
-from .utils.package import PACKAGE_NAME, get_package_version
+from .utils.package import PACKAGE_NAME, get_package_version, parse_version
 from .utils.string import shorten
 from .utils.system import has_gui_support, is_docker
 from .utils.term import print_kitty_image, print_sixel_image, setup_terminal
@@ -91,6 +91,7 @@ _CAPTCHA_HEADERS = types.MappingProxyType(
 )
 
 OPERATIONS = "operations"
+PYPI_URL = f"https://pypi.org/pypi/{PACKAGE_NAME}/json"
 
 try:
     import tkinter as tk
@@ -391,7 +392,12 @@ class HHApplicantTool:
     @cached_property
     def config_dir_path(self) -> Path:
         return (
-            (self.config_dir or Path(getenv("CONFIG_DIR", CONFIG_DIR)))
+            (
+                self.config_dir
+                or Path(
+                    getenv("CONFIG_DIR", platformdirs.user_config_dir(PACKAGE_NAME))
+                )
+            )
             / (self.profile_id or getenv("HH_PROFILE_ID", "."))
         ).resolve()
 
@@ -1308,11 +1314,66 @@ class HHApplicantTool:
         for k, v in vars(args).items():
             setattr(self, k, v)
 
+    def check_updates(self) -> None:
+        cache_dir = Path(platformdirs.user_cache_dir(PACKAGE_NAME))
+        cache_file = cache_dir / "pypi.version"
+        cache_ttl = 3600  # 1 hour
+
+        pypi_ver = None
+        use_cache = False
+
+        if cache_file.exists():
+            try:
+                age = time.time() - cache_file.stat().st_mtime
+                if age < cache_ttl:
+                    pypi_ver = cache_file.read_text(encoding="utf-8").strip()
+                    use_cache = True
+            except Exception:
+                pass
+
+        if not use_cache:
+            try:
+                logger.debug("try fetch pypi package version")
+                response = requests.get(PYPI_URL, timeout=30)
+                response.raise_for_status()
+                pypi_ver = response.json()["info"]["version"]
+                logger.debug("pypi package version: %s", pypi_ver)
+                cache_dir.mkdir(parents=True, exist_ok=True)
+                cache_file.write_text(pypi_ver, encoding="utf-8")
+            except Exception:
+                if cache_file.exists():
+                    try:
+                        pypi_ver = cache_file.read_text(encoding="utf-8").strip()
+                    except Exception:
+                        pass
+
+        if not pypi_ver:
+            return
+
+        try:
+            current_ver = get_package_version()
+            if not current_ver:
+                return
+            remote_ver = parse_version(pypi_ver)
+            local_ver = parse_version(current_ver)
+
+            if local_ver < remote_ver:
+                logger.warning(
+                    f"⬆️ Требуется обновление: текущая версия устарела ({current_ver} < {pypi_ver})!"
+                )
+            elif local_ver > remote_ver:
+                logger.warning(
+                    f"⏳ Time Paradox: текущая версия опережает удаленную ({current_ver} > {pypi_ver})!"
+                )
+        except Exception:
+            pass
+
     def run(self, argv: Sequence[str] | None = None) -> None | int:
         parser = self._create_parser()
         args = parser.parse_args(argv, namespace=BaseNamespace())
         self._assign_args(args)
         self.setup()
+        self.check_updates()
 
         logger.debug("Путь до профиля: %s", self.config_dir_path)
         if is_docker():

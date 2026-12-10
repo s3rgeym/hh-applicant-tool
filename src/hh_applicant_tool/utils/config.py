@@ -1,24 +1,15 @@
 from __future__ import annotations
 
 import json
+import tomllib
 import warnings
 from abc import ABC, abstractmethod
 from copy import deepcopy
-from functools import cache
 from pathlib import Path
 from threading import RLock
 from typing import Any
 
 import tomli_w
-import tomllib
-
-from . import system
-from .package import PACKAGE_NAME
-
-
-@cache
-def get_config_directory() -> Path:
-    return system.get_config_directory() / PACKAGE_NAME
 
 
 def remove_none(data: Any) -> Any:
@@ -217,9 +208,7 @@ class ConfigTOML(Config):
             with self._path.open("rb") as f:
                 return tomllib.load(f)
         if self._legacy_path.exists():
-            with self._legacy_path.open(
-                "r", encoding="utf-8", errors="replace"
-            ) as f:
+            with self._legacy_path.open("r", encoding="utf-8", errors="replace") as f:
                 return json.load(f)
         return {}
 

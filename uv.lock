@@ -400,7 +400,7 @@ wheels = [
 
 [[package]]
 name = "hh-applicant-tool"
-version = "2.6.0"
+version = "2.6.8"
 source = { editable = "." }
 dependencies = [
     { name = "brotli" },
