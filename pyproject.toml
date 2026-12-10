@@ -26,6 +26,7 @@ dependencies = [
   "brotli>=1.2.0,<2.0.0",
   "cryptography>=50.0.2,<51.0.0",
   "pillow>=12.3.0,<13.0.0",
+  "platformdirs>=4.14.9",
   "requests[socks]>=2.32.3,<3.0.0",
   "tomli-w>=1.2.0,<2.0.0",
 ]
@@ -47,5 +48,5 @@ dev = [
 ]
 
 [build-system]
-requires = ["uv_build>=0.9.0,<0.10.0"]
+requires = ["uv_build>=0.9.0,<0.14.0"]
 build-backend = "uv_build"

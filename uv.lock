@@ -406,6 +406,7 @@ dependencies = [
     { name = "brotli" },
     { name = "cryptography" },
     { name = "pillow" },
+    { name = "platformdirs" },
     { name = "requests", extra = ["socks"] },
     { name = "tomli-w" },
 ]
@@ -424,6 +425,7 @@ requires-dist = [
     { name = "brotli", specifier = ">=1.2.0,<2.0.0" },
     { name = "cryptography", specifier = ">=50.0.2,<51.0.0" },
     { name = "pillow", specifier = ">=12.3.0,<13.0.0" },
+    { name = "platformdirs", specifier = ">=4.14.9" },
     { name = "requests", extras = ["socks"], specifier = ">=2.32.3,<3.0.0" },
     { name = "tomli-w", specifier = ">=1.2.0,<2.0.0" },
 ]
