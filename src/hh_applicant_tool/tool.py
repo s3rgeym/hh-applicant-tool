@@ -1373,7 +1373,9 @@ class HHApplicantTool:
         args = parser.parse_args(argv, namespace=BaseNamespace())
         self._assign_args(args)
         self.setup()
-        self.check_updates()
+
+        if bool(self.general_config.get("check_updates", 1)):
+            self.check_updates()
 
         logger.debug("Путь до профиля: %s", self.config_dir_path)
         if is_docker():

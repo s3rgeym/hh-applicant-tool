@@ -522,8 +522,10 @@ captcha_lang = "EN"
 # Юзер-агент, используемый приложением
 webview_user_agent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148"
 
+# Отключить проверку обновлений
+check_updates = false
+
 # Ссылка на профиль GitHub, доступна как %(github_profile_url)s
-# (если не указать, берется GITHUB_PROFILE_URL из кода)
 # github_profile_url = "https://github.com/username"
 
 # Аккаунт в телеграм для вставки в сопроводительное письмо
