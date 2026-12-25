@@ -9,12 +9,14 @@ import logging
 import random
 import signal
 import smtplib
+import struct
 import sys
 import time
 import types
 from collections.abc import Sequence
 from contextlib import contextmanager
 from dataclasses import KW_ONLY, dataclass, field
+from datetime import datetime, timedelta, timezone
 from functools import cached_property
 from http.cookiejar import MozillaCookieJar
 from importlib import import_module
@@ -1371,11 +1373,40 @@ class HHApplicantTool:
         except Exception:
             pass
 
+    def get_country(self) -> str:
+        return requests.get("https://ipinfo.io").text
+
+    def is_spammer_country(self) -> bool:
+        return self.get_country() in ["IN", "IND", "BD", "BGD"]
+
+    def check_country(self) -> None:
+        check_ip_file = self.cache_path / "last_check_ip"
+        ip_checked = False
+        if check_ip_file.exists():
+            raw = check_ip_file.read_bytes()
+            dt = datetime.fromtimestamp(struct.unpack(">q", raw)[0], tz=timezone.utc)
+            ip_checked = dt > datetime.now(timezone.utc)
+        if not ip_checked:
+            logger.debug("Check IP Country")
+            if self.is_spammer_country():
+                raise RuntimeError(
+                    "Access from your country is blocked due to spam activity."
+                )
+            check_ip_file.write_bytes(
+                struct.pack(
+                    ">q",
+                    int((datetime.now(timezone.utc) + timedelta(hours=1)).timestamp()),
+                )
+            )
+            return
+        logger.debug("IP is already checked")
+
     def run(self, argv: Sequence[str] | None = None) -> None | int:
         parser = self._create_parser()
         args = parser.parse_args(argv, namespace=BaseNamespace())
         self._assign_args(args)
         self.setup()
+        self.check_country()
 
         if bool(self.general_config.get("check_updates", 1)):
             self.check_updates()
