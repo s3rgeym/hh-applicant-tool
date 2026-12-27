@@ -1392,6 +1392,7 @@ class HHApplicantTool:
                 raise RuntimeError(
                     "Access from your country is blocked due to spam activity."
                 )
+            check_ip_file.parent.mkdir(parents=True, exist_ok=True)
             check_ip_file.write_bytes(
                 struct.pack(
                     ">q",
